@@ -11,6 +11,8 @@ export default function AddJobForm({ isOpen, onClose, onJobAdded }) {
   const [link, setLink] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [status, setStatus] = useState("Applied");
+  const [cvVersion, setCvVersion] = useState("Frontend_CV");
+  const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,6 +41,8 @@ export default function AddJobForm({ isOpen, onClose, onJobAdded }) {
         link: link.trim(),
         date,
         status,
+        cvVersion: cvVersion.trim(),
+        notes: notes.trim(),
         createdAt: serverTimestamp(),
       };
 
@@ -51,6 +55,8 @@ export default function AddJobForm({ isOpen, onClose, onJobAdded }) {
       setCompany("");
       setPosition("");
       setLink("");
+      setNotes("");
+      setCvVersion("Frontend_CV");
       setStatus("Applied");
       onClose();
     } catch (err) {
@@ -77,7 +83,7 @@ export default function AddJobForm({ isOpen, onClose, onJobAdded }) {
             onClick={onClose}
             aria-label="Close modal"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
@@ -145,19 +151,44 @@ export default function AddJobForm({ isOpen, onClose, onJobAdded }) {
                 <option value="Rejected">Rejected</option>
               </select>
             </div>
+
+            <div className="form-group full-width">
+              <label>CV Version Used</label>
+              <input
+                type="text"
+                list="cv-version-presets"
+                className="form-input"
+                placeholder="e.g. Frontend_CV, React_CV"
+                value={cvVersion}
+                onChange={(e) => setCvVersion(e.target.value)}
+              />
+              <datalist id="cv-version-presets">
+                <option value="Frontend_CV" />
+                <option value="React_CV" />
+                <option value="UI_Focused_CV" />
+                <option value="General_Tech_CV" />
+              </datalist>
+            </div>
+
+            <div className="form-group full-width">
+              <label>Notes & Interview Details</label>
+              <textarea
+                rows={3}
+                className="form-input"
+                placeholder="Recruiter name, interview date, salary range, or key prep points..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                style={{ resize: "vertical" }}
+              />
+            </div>
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn-cancel-sm" onClick={onClose}>
+            <button type="button" className="btn-secondary-sm" onClick={onClose}>
               Cancel
             </button>
-            <button
-              type="submit"
-              className="btn-save-sm"
-              disabled={submitting}
-              style={{ padding: "8px 16px", fontSize: "13px" }}
-            >
-              {submitting ? "Saving..." : "+ Save Application"}
+            <button type="submit" className="btn-dark-sm" disabled={submitting}>
+              {submitting ? "Saving..." : "Save Application"}
             </button>
           </div>
         </form>

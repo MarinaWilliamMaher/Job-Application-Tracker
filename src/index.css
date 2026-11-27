@@ -15,7 +15,8 @@ body {
 }
 
 /* Auth Pages */
-.auth-wrapper {
+.auth-wrapper,
+.auth-container {
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -693,4 +694,14 @@ body {
   .user-email-short {
     display: none;
   }
+}
+
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  margin-bottom: 24px;
+  overflow: hidden;
 }

@@ -9,11 +9,24 @@ import {
   updateDoc,
   deleteDoc,
 } from "firebase/firestore";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Download } from "lucide-react";
 import { db } from "../firebase/config";
+import { exportJobsToCsv } from "../features/jobs/exportJobsCsv";
 import Navbar from "../components/Navbar";
 import AddJobForm from "../features/jobs/AddJobForm";
 import JobCard from "../features/jobs/JobCard";
+
+function needsFollowUp(job) {
+  if (job.status !== "Applied" || !job.date) return false;
+  const appliedDate = new Date(job.date);
+  if (Number.isNaN(appliedDate.getTime())) return false;
+  const now = new Date();
+  const diffDays = Math.floor(
+    (now.setHours(0, 0, 0, 0) - appliedDate.setHours(0, 0, 0, 0)) /
+      (1000 * 60 * 60 * 24)
+  );
+  return diffDays >= 14;
+}
 
 export default function Home() {
   const { user } = useSelector((state) => state.auth);
@@ -74,12 +87,16 @@ export default function Home() {
 
   const filteredJobs = jobs.filter((job) => {
     const matchesStatus =
-      statusFilter === "All" || job.status === statusFilter;
+      statusFilter === "All" ||
+      (statusFilter === "Follow-up"
+        ? needsFollowUp(job)
+        : job.status === statusFilter);
     const queryText = searchTerm.trim().toLowerCase();
     const matchesSearch =
       !queryText ||
       (job.company || "").toLowerCase().includes(queryText) ||
-      (job.position || "").toLowerCase().includes(queryText);
+      (job.position || "").toLowerCase().includes(queryText) ||
+      (job.cvVersion || "").toLowerCase().includes(queryText);
     return matchesStatus && matchesSearch;
   });
 
@@ -87,6 +104,11 @@ export default function Home() {
   const appliedCount = jobs.filter((j) => j.status === "Applied").length;
   const interviewCount = jobs.filter((j) => j.status === "Interview").length;
   const offerCount = jobs.filter((j) => j.status === "Offer").length;
+  const respondedCount = jobs.filter(
+    (j) => j.status === "Interview" || j.status === "Offer"
+  ).length;
+  const responseRate =
+    totalCount > 0 ? Math.round((respondedCount / totalCount) * 100) : 0;
 
   return (
     <div>
@@ -126,6 +148,10 @@ export default function Home() {
             <div className="metric-label">Offer</div>
             <div className="metric-value">{offerCount}</div>
           </div>
+          <div className="metric-cell">
+            <div className="metric-label">Response Rate</div>
+            <div className="metric-value">{responseRate}%</div>
+          </div>
         </section>
 
         {toast && <div className="success-alert">{toast}</div>}
@@ -133,27 +159,55 @@ export default function Home() {
         <section className="table-panel">
           <div className="panel-toolbar">
             <div className="segmented-tabs">
-              {["All", "Applied", "Interview", "Offer", "Rejected"].map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  className={`seg-tab ${statusFilter === tab ? "active" : ""}`}
-                  onClick={() => setStatusFilter(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
+              {["All", "Applied", "Interview", "Offer", "Rejected", "Follow-up"].map(
+                (tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    className={`seg-tab ${statusFilter === tab ? "active" : ""}`}
+                    onClick={() => setStatusFilter(tab)}
+                  >
+                    {tab}
+                  </button>
+                )
+              )}
             </div>
 
-            <div className="search-box">
-              <Search size={14} className="search-icon" />
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Filter by role or company..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div className="search-box">
+                <Search size={14} className="search-icon" />
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Role, company, or CV..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+
+              <button
+                type="button"
+                className="btn-secondary-sm"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  height: "31px",
+                }}
+                onClick={() => exportJobsToCsv(filteredJobs)}
+                disabled={filteredJobs.length === 0}
+                title="Download visible applications as CSV"
+              >
+                <Download size={13} />
+                <span>Export CSV</span>
+              </button>
             </div>
           </div>
 
@@ -172,6 +226,7 @@ export default function Home() {
                   <tr>
                     <th>Role</th>
                     <th>Company</th>
+                    <th>CV</th>
                     <th>Status</th>
                     <th>Date</th>
                     <th>Posting</th>
